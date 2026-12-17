@@ -102,8 +102,8 @@ test_that("End-to-End-XL nutzt die Vorzahlungshistorie aus run_simulation", {
     stringsAsFactors = FALSE)
   inp$exposure <- data.frame(Origin_year = 2000:2023, Exposure = 0)
   res <- run_simulation(inputs = inp, save_output = FALSE)
-  # Zielschaden: Vorzahlung 120 < Prioritaet 100 nach Quote 0,2 (retained 96),
-  # kuenftige Zahlung 10 -> retained 104 -> XL 4; Quote 2 -> zediert 6.
+  # Zielschaden: Vorzahlung 120 -> nach Quote 0,2 retained 96 < Prioritaet 100.
+  # Kuenftige Zahlung 10 -> retained 104 -> XL 4; Quote 2 -> zediert 6.
   expect_equal(res$brutto$Betrag, 10)
   expect_equal(res$zediert$Betrag, 6)
   expect_equal(res$netto$Betrag, 4)
