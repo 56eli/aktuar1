@@ -1,0 +1,15 @@
+# Ergebnisse
+
+Erzeugt mit `Rscript R/einstieg.R` (Bewertungsjahr 2023, `n = 1`, `seed = 42`, Nominalbeträge in
+Euro). Ausgegeben werden zukünftige Zahlungen mit Kalenderjahr > 2023.
+
+| Datei | Inhalt |
+|---|---|
+| `cashflows_brutto.csv` | Bruttocashflows im Langformat (Pflichtausgabe) |
+| `cashflows_zediert.csv` | zedierte Cashflows (Rückversicherung) |
+| `cashflows_netto.csv` | Nettocashflows = brutto − zediert |
+| `zusammenfassung.csv` | Summen je Sicht (`brutto`/`zediert`/`netto`), Segment, bekannt/unbekannt, Schaden/Rente |
+
+Spalten des Langformats: `Anfalljahr`, `Kalenderjahr_der_Zahlung`, `bekannt_unbekannt`
+(`bekannt`/`unbekannt`), `Schaden_Rente` (`Schaden`/`Rente`), `Segment`
+(`Basis`/`Groß`/`Sonder`), `Betrag`. Details in `../METHODE.md`.
