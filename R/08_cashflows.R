@@ -75,7 +75,8 @@ aggregate_cashflow_view <- function(ledger, value_col) {
                    match(out$Schaden_Rente, c("Schaden", "Rente"))), ,
              drop = FALSE]
   out$Betrag <- round(out$Betrag, 2)
-  out <- out[abs(out$Betrag) > 0, , drop = FALSE]
+  # Alle Sichten behalten dieselbe Schluesselmenge, auch wenn ein Betrag nach
+  # Rundung 0.00 ist; so sind brutto/zediert/netto zeilenweise vergleichbar.
   rownames(out) <- NULL
   out
 }

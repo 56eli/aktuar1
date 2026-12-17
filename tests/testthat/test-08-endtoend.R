@@ -18,11 +18,29 @@ test_that("Einstiegssimulation liefert das geforderte Langformat reproduzierbar"
   res2 <- run_simulation(inputs = inp, save_output = FALSE)
   expect_equal(res1$brutto, res2$brutto)
   expect_equal(res1$zediert, res2$zediert)
-  # Brutto - zediert = netto je Zeile (auf gerundete Cent).
-  m <- merge(res1$brutto, res1$zediert, by = names(res1$brutto)[1:5],
-             suffixes = c("_b", "_z"))
-  m <- merge(m, res1$netto, by = names(res1$brutto)[1:5])
-  expect_equal(m$Betrag, m$Betrag_b - m$Betrag_z, tolerance = 0.03)
+  # Alle Sichten haben dieselbe Schluesselmenge (auch Zeilen mit gerundetem
+  # Betrag 0.00 werden nicht verworfen), daher genuegt ein vollstaendiger Join.
+  keys <- names(res1$brutto)[1:5]
+  expect_equal(nrow(res1$zediert), nrow(res1$brutto))
+  expect_equal(nrow(res1$netto), nrow(res1$brutto))
+  b <- res1$brutto; names(b)[names(b) == "Betrag"] <- "Betrag_b"
+  z <- res1$zediert; names(z)[names(z) == "Betrag"] <- "Betrag_z"
+  n <- res1$netto; names(n)[names(n) == "Betrag"] <- "Betrag_n"
+  m <- merge(merge(b, z, by = keys, all = TRUE), n, by = keys, all = TRUE)
+  expect_false(anyNA(m$Betrag_b) || anyNA(m$Betrag_z) ||
+                 anyNA(m$Betrag_n))
+  expect_equal(m$Betrag_n, m$Betrag_b - m$Betrag_z, tolerance = 0.03)
+})
+
+test_that("aggregate_cashflow_view behaelt Zeilen mit Betrag 0.00", {
+  ledger <- data.frame(
+    Claim_id = "C1", Origin_year = 2000L, Calendar_year = 2024L,
+    bekannt = "bekannt", Art = "Schaden", Segment = "Groß",
+    Betrag_brutto = 0, Betrag_zediert = 0, Betrag_netto = 0,
+    stringsAsFactors = FALSE)
+  v <- aggregate_cashflow_view(ledger, "Betrag_zediert")
+  expect_equal(nrow(v), 1L)
+  expect_equal(v$Betrag, 0)
 })
 
 test_that("Ausgabedateien werden mit korrekten Spalten geschrieben", {

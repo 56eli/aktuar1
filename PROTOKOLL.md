@@ -54,24 +54,25 @@ cd /tmp/opencode/aktuar1-issue3-oc1
 Rscript R/einstieg.R
 ```
 
-Ausgabe (2026-12-17T11:43:37Z und Wiederholung):
+Ausgabe (2026-12-17T11:57:55Z und Wiederholung 11:58:53Z):
 
 ```text
 Lauf abgeschlossen (n = 1 , seed = 42 )
 Bewertungsjahr: 2023
 Schaeden: 3142 davon Gross: 788 Sonder: 0
 Pool-Beobachtungen: regular = 3334 , tail = 2752
-Brutto-Cashflow-Zeilen: 3280 , Summe: 134261427
-Laufzeit (s): 20.24
+Brutto-Cashflow-Zeilen: 3306 , Summe: 134261427
+Laufzeit (s): 57.28 (Folgelauf 24.06)
 ```
 
 Die Wiederholung mit demselben Seed ergab byte-identische CSVs
-(`sha256sum ergebnisse/*.csv`):
+(`sha256sum ergebnisse/*.csv`); brutto, zediert und netto haben jetzt jeweils 3306 Datenzeilen
+(dieselbe Schlüsselmenge, auch Zeilen mit gerundetem Betrag 0.00 bleiben erhalten):
 
 ```text
-ccae000f43c812ccb6384b714db7de9a06607a6f775234d23446535fe4bcc056  ergebnisse/cashflows_brutto.csv
-ffc40a2be4858739499e8934d989438fece96a4e6a30e3928d18f0e84e9bc556  ergebnisse/cashflows_netto.csv
-0d23fc8c9e11e93c63c4fcd35aec86fabd0050f3c6bab26a08fd5375da2d3994  ergebnisse/cashflows_zediert.csv
+871c533dfefc193e811b7dff381f221429eaebbf8d00645f70ff89db76ad39f7  ergebnisse/cashflows_brutto.csv
+21a0dea392c15ad12df8dc11aa2463201d406f2484df0aacd13b0b390ed0fba1  ergebnisse/cashflows_netto.csv
+84452db9f79373c2786a46f4fe486067ab4dc44ab79bd56b57d6c36cf7bef39e  ergebnisse/cashflows_zediert.csv
 8566b8a26818d161eb200a19ce89996b06a66db0d93ae5879a6660ec6b16d791  ergebnisse/zusammenfassung.csv
 ```
 
@@ -81,7 +82,7 @@ ffc40a2be4858739499e8934d989438fece96a4e6a30e3928d18f0e84e9bc556  ergebnisse/cas
 Rscript tests/testthat.R
 ```
 
-Ergebnis (Exit-Code 0, 2026-12-17T11:44:47Z):
+Ergebnis (Exit-Code 0, 2026-12-17T11:57:09Z, nach Fixrunde 1):
 
 ```text
 01-indizes: ............
@@ -91,15 +92,16 @@ Ergebnis (Exit-Code 0, 2026-12-17T11:44:47Z):
 05-grossschaeden: ..............
 06-spaetgrossschaeden: .........
 07-rueckversicherung: ............
-08-endtoend: ..................
+08-endtoend: .......................
 
 ══ DONE ════════════════════════════════════════════════════════════════════════
 ```
 
-Die 24 `test_that`-Fälle decken Indexierung/Normierung, Jahresraster und Methode 3,
+Die 25 `test_that`-Fälle decken Indexierung/Normierung, Jahresraster und Methode 3,
 Sonderschaden-Kennzeichnung, Sterbetafel/Altersverschiebung, deterministische und stochastische
 Renten, Basis-Chain-Ladder, Regel-/Nachlaufpool und Tail-Skalierung, additives
-Spätgroßschadenmodell, Rückversicherung sowie die End-to-End-Ausgabe und Reproduzierbarkeit ab.
+Spätgroßschadenmodell, Rückversicherung, Erhalt von Nullzeilen in der Aggregation sowie die
+End-to-End-Ausgabe und Reproduzierbarkeit ab.
 
 ### Can-fail-Nachweis (bewusste Fehlumsetzung in einer Scratch-Kopie)
 
@@ -129,6 +131,12 @@ Execution halted
 Damit ist gezeigt, dass die Suite eine bewusst falsch umgesetzte Kernregel (Methode-3-Zuordnung
 der Zahlung im Jahr des Großwerdens) erkennt. Die Scratch-Kopie wurde ausschließlich für diesen
 Nachweis verwendet; der PR-Worktree enthält die korrekte Fassung.
+
+Zusätzlich wurde in einer frischen Scratch-Kopie (`...-mut-r1-zero`) der Filter
+`out <- out[abs(out$Betrag) > 0, ]` in `R/08_cashflows.R` wieder eingebaut. `Rscript
+tests/testthat.R` endete mit Exit-Code 1; `test-08-endtoend.R:42-43` schlug fehl
+(`aggregate_cashflow_view behaelt Zeilen mit Betrag 0.00`: `nrow(v) not equal to 1L`). Damit ist
+auch die Nullzeilen-Regression der Fixrunde 1 abgesichert.
 
 ## Datenschutz / Secrets
 

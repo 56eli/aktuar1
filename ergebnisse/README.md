@@ -12,4 +12,6 @@ Euro). Ausgegeben werden zukünftige Zahlungen mit Kalenderjahr > 2023.
 
 Spalten des Langformats: `Anfalljahr`, `Kalenderjahr_der_Zahlung`, `bekannt_unbekannt`
 (`bekannt`/`unbekannt`), `Schaden_Rente` (`Schaden`/`Rente`), `Segment`
-(`Basis`/`Groß`/`Sonder`), `Betrag`. Details in `../METHODE.md`.
+(`Basis`/`Groß`/`Sonder`), `Betrag`. Alle Sichten enthalten dieselbe Schlüsselmenge; Zeilen, deren
+Betrag in `zediert` oder `netto` nach Rundung `0.00` ist, werden nicht entfernt und bleiben für
+den zeilenweisen Vergleich mit `brutto` erhalten. Details in `../METHODE.md`.

@@ -3,8 +3,9 @@
 Grundlage ist ausschließlich der DAV-Ergebnisbericht „Stochastische Einzelschadenreservierung“
 vom 04.02.2025 (`2025-02-04_DAV_SV_EB_Stochastische_Einzelschadenreservierung.pdf`) sowie die
 Eingaben in `daten/` und `parameter/parameter.R`. Der Code liegt unter `R/`, das Einstiegsskript
-ist `R/einstieg.R`. Alle Rechnungen laufen in R 4.3.3 mit Base R (`stats`, `utils`); zusätzliche
-Pakete werden nicht benötigt.
+ist `R/einstieg.R`. Der gesamte Rechencode läuft in R 4.3.3 mit Base R (`stats`, `utils`);
+zusätzliche Pakete werden für die Berechnungen nicht benötigt. Die Testsuite verwendet das im
+Repository/der Umgebung vorhandene `testthat` (siehe `PROTOKOLL.md`).
 
 ## Aufbau des Codes
 
