@@ -1,7 +1,7 @@
 #!/usr/bin/env Rscript
 # Einstiegsskript: reproduziert die Ergebnisse aus daten/ und parameter/
-# mit festem Seed (parameter$seed) und schreibt die Cashflow-CSVs nach
-# ergebnisse/.
+# mit festem Seed (parameter$seed) und n Pfaden (Mittel ueber die Pfade) und
+# schreibt die Cashflow-CSVs nach ergebnisse/.
 
 args <- commandArgs(trailingOnly = FALSE)
 file_arg <- grep("^--file=", args, value = TRUE)

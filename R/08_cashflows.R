@@ -81,6 +81,24 @@ aggregate_cashflow_view <- function(ledger, value_col) {
   out
 }
 
+combine_cashflow_views <- function(views, n_paths) {
+  if (length(views) == 1L) return(views[[1L]])
+  total_rows <- sum(vapply(views, nrow, integer(1)))
+  if (total_rows == 0L) return(views[[1L]])
+  df <- do.call(rbind, views)
+  out <- stats::aggregate(Betrag ~ Anfalljahr + Kalenderjahr_der_Zahlung +
+                            bekannt_unbekannt + Schaden_Rente + Segment,
+                          data = df, FUN = sum)
+  out$Betrag <- round(out$Betrag / n_paths, 2)
+  out <- out[order(out$Anfalljahr, out$Kalenderjahr_der_Zahlung,
+                   match(out$Segment, c("Basis", "Groß", "Sonder")),
+                   match(out$bekannt_unbekannt, c("bekannt", "unbekannt")),
+                   match(out$Schaden_Rente, c("Schaden", "Rente"))), ,
+             drop = FALSE]
+  rownames(out) <- NULL
+  out
+}
+
 summarise_views <- function(views) {
   parts <- list()
   for (nm in names(views)) {
@@ -121,6 +139,16 @@ run_simulation <- function(data_dir = "daten",
     inputs$parameter <- parameter
   }
   parameter <- inputs$parameter
+  n_val <- parameter$n %||% 1L
+  if (length(n_val) != 1L || is.na(n_val) || !is.finite(n_val) ||
+      n_val < 1 || n_val != floor(n_val)) {
+    stop("parameter$n muss eine positive Ganzzahl sein")
+  }
+  n_paths <- as.integer(n_val)
+  if (length(parameter$seed) != 1L || is.na(parameter$seed)) {
+    stop("parameter$seed muss gesetzt sein")
+  }
+  seed0 <- as.integer(parameter$seed)
   max_year <- max_index_year %||% (max(inputs$historic_indices$Calendar_year) + 260L)
   indices <- build_indices(inputs$historic_indices, parameter, max_year = max_year)
 
@@ -132,8 +160,8 @@ run_simulation <- function(data_dir = "daten",
   mort_obj <- prepare_mortality(inputs$mortality, inputs$age_shift)
   annuity_map <- build_annuity_recognition_map(inputs$pool_of_annuities)
 
-  set.seed(as.integer(parameter$seed))
-
+  # Deterministische Bausteine einmal je Lauf; die stochastischen Pfade
+  # bekommen jeweils einen eigenen, deterministischen Seed (seed + Pfad - 1).
   triangle <- build_basis_triangle(expanded, info, indices, parameter)
   basis_schaden <- project_basis_claims(triangle, info, indices, parameter)
   basis_rente_known <- simulate_basis_rente_known(
@@ -143,29 +171,45 @@ run_simulation <- function(data_dir = "daten",
     parameter)
 
   pools <- build_large_pools(expanded, info, indices, parameter, annuity_map)
-  known_large <- simulate_known_large(
-    info, indices, parameter, pools, inputs$active_annuities,
-    inputs$pool_of_annuities, annuity_map, mort_obj)
-
   late_model <- build_late_large_model(
     info, expanded, indices, parameter, annuity_map, inputs$exposure)
-  late_large <- simulate_late_large(
-    info, expanded, indices, parameter, pools, late_model,
-    inputs$pool_of_annuities, annuity_map, mort_obj, inputs$exposure)
-
   sonder <- simulate_sonder_deterministic(info, indices, parameter)
+  history <- build_reinsurance_history(expanded, info, valuation_year)
 
-  ledger <- bind_ledgers(list(basis_schaden, basis_rente_known,
-                              basis_rente_unknown, known_large, late_large,
-                              sonder))
-  if (nrow(ledger) > 0L) {
-    ledger <- ledger[ledger$Calendar_year > valuation_year, , drop = FALSE]
+  path_ledgers <- vector("list", n_paths)
+  path_views <- vector("list", n_paths)
+  for (p in seq_len(n_paths)) {
+    set.seed(as.integer(seed0 + p - 1L))
+    known_large <- simulate_known_large(
+      info, indices, parameter, pools, inputs$active_annuities,
+      inputs$pool_of_annuities, annuity_map, mort_obj)
+    late_large <- simulate_late_large(
+      info, expanded, indices, parameter, pools, late_model,
+      inputs$pool_of_annuities, annuity_map, mort_obj, inputs$exposure)
+    ledger_p <- bind_ledgers(list(basis_schaden, basis_rente_known,
+                                  basis_rente_unknown, known_large,
+                                  late_large, sonder))
+    ledger_p <- apply_reinsurance(ledger_p, inputs$reinsurance, indices,
+                                  parameter, history = history)
+    if (nrow(ledger_p) > 0L) {
+      ledger_p <- ledger_p[ledger_p$Calendar_year > valuation_year, ,
+                           drop = FALSE]
+      rownames(ledger_p) <- NULL
+    }
+    path_ledgers[[p]] <- ledger_p
+    path_views[[p]] <- list(
+      brutto = aggregate_cashflow_view(ledger_p, "Betrag_brutto"),
+      zediert = aggregate_cashflow_view(ledger_p, "Betrag_zediert"),
+      netto = aggregate_cashflow_view(ledger_p, "Betrag_netto"))
   }
-  ledger <- apply_reinsurance(ledger, inputs$reinsurance, indices, parameter)
 
-  brutto <- aggregate_cashflow_view(ledger, "Betrag_brutto")
-  zediert <- aggregate_cashflow_view(ledger, "Betrag_zediert")
-  netto <- aggregate_cashflow_view(ledger, "Betrag_netto")
+  ledger <- path_ledgers[[1L]]
+  brutto <- combine_cashflow_views(
+    lapply(path_views, function(x) x$brutto), n_paths)
+  zediert <- combine_cashflow_views(
+    lapply(path_views, function(x) x$zediert), n_paths)
+  netto <- combine_cashflow_views(
+    lapply(path_views, function(x) x$netto), n_paths)
   zusammenfassung <- summarise_views(list(brutto = brutto,
                                           zediert = zediert,
                                           netto = netto))
@@ -186,6 +230,7 @@ run_simulation <- function(data_dir = "daten",
 
   list(
     ledger = ledger,
+    ledgers = path_ledgers,
     brutto = brutto,
     zediert = zediert,
     netto = netto,
@@ -198,6 +243,7 @@ run_simulation <- function(data_dir = "daten",
     basis_triangle = triangle,
     parameter = parameter,
     valuation_year = valuation_year,
+    n_paths = n_paths,
     n_claims = nrow(info),
     n_large = sum(info$is_large),
     n_sonder = sum(info$is_sonder)

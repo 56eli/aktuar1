@@ -237,6 +237,16 @@ transparente Auslegung:
   im Zahlungsjahr und der bisherigen kumulierten XL-Zahlung; eine einmal gezahlte Entlastung
   wird nicht zurückgefordert. Die XL-Zahlung wird proportional auf Schaden- und
   Rentenkomponenten desselben Schadensjahres verteilt.
+- Die Historie bis zum Bewertungsjahr wird in der kumulierten XL-Rechnung mitgeführt:
+  `build_reinsurance_history()` stellt die historischen Zahlungen (`Cl_payment_cal +
+  An_payment_cal`) aller Groß- und Sonderschäden bis einschließlich 2023 als Ledgerzeilen mit
+  derselben Bruttoindexierung wie die Zukunft (`Cl_payment_idx + An_payment_idx`, Indexjahr
+  2022) bereit. `apply_reinsurance()` verarbeitet diese Historie vor den zukünftigen Zeilen
+  durch dieselbe Schleife je Schaden und filtert erst danach auf Zahlungsjahre > 2023. Damit ist
+  der Startwert für `cum_gross` die kumulierte Bruttozahlung bis zum Bewertungsjahr und der
+  Startwert für `cum_xl` die bis dahin gewährte XL-Entlastung; Vorzahlungen knapp unter der
+  Priorität wirken sich im ersten Folgejahr aus. Die Vor-t0-Zahlungen eines Großschadens zählen
+  mit, weil die Rückversicherung auf den vollständigen Cashflow je Risiko abstellt (2.6.1).
 - Für Basisschäden wird kein Einzel-XL modelliert, weil die Großschadengrenze (400.000)
   unterhalb der kleinsten Priorität (500.000 in 1989–1993) liegt und Basisschäden nicht
   einzelschadenweise fortgeschrieben werden (2.2). Basisschäden erhalten nur die Quote.
@@ -261,12 +271,15 @@ transparente Auslegung:
 - `ergebnisse/cashflows_brutto.csv` ist Pflicht; `cashflows_zediert.csv` und
   `cashflows_netto.csv` kommen wegen `use_reinsurance = TRUE` hinzu; `zusammenfassung.csv`
   fasst die Summen je Sicht, Segment, Bekanntheit und Art zusammen.
-- Der Beispiellauf nutzt `n = 1`, `seed = 42` wie in `parameter/parameter.R`. Das Ergebnis ist
-  damit ein einzelner reproduzierbarer Simulationspfad und **kein konvergierter Best Estimate**;
-  für einen Best Estimate müsste `n` erhöht und über die Pfade gemittelt werden. Der Code
-  unterstützt `n` derzeit als Parameter, führt aber wie im Beispiellauf einen Pfad mit dem
-  gesetzten Seed aus (der Parameter `n` wird im Einstiegsskript nur berichtet; eine
-  Mehrpfad-Schleife ist ein naheliegender nächster Ausbauschritt).
+- Der Beispiellauf nutzt `n = 1`, `seed = 42` wie in `parameter/parameter.R`. Bei `n = 1` ist
+  das Ergebnis ein einzelner reproduzierbarer Simulationspfad und **kein konvergierter Best
+  Estimate**. Für `n > 1` rechnet `run_simulation()` `n` unabhängige Pfade: Pfad `p`
+  (`1..n`) erhält deterministisch den Seed `seed + p - 1` (also `42, 43, ...` bei `seed = 42`);
+  die Pfade sind damit unabhängig von der Ausführungsreihenfolge reproduzierbar. Jede Sicht
+  (`brutto`, `zediert`, `netto`) wird über die Vereinigung der Schlüssel aller Pfade gemittelt
+  (in einem Pfad fehlende Schlüssel zählen als 0) und auf 2 Nachkommastellen gerundet;
+  `zusammenfassung.csv` wird aus den gemittelten Sichten gebildet. `ledger` im Rückgabewert ist
+  der Ledger von Pfad 1, `ledgers` enthält alle Pfad-Ledger.
 
 ## Weitere bewusste Entscheidungen und Grenzen
 

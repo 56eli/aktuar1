@@ -1,7 +1,8 @@
 # Ergebnisse
 
 Erzeugt mit `Rscript R/einstieg.R` (Bewertungsjahr 2023, `n = 1`, `seed = 42`, Nominalbeträge in
-Euro). Ausgegeben werden zukünftige Zahlungen mit Kalenderjahr > 2023.
+Euro). Ausgegeben werden zukünftige Zahlungen mit Kalenderjahr > 2023. Für `n > 1` mittelt
+`run_simulation()` die Sichten über `n` deterministisch geseedete Pfade (siehe `../METHODE.md`).
 
 | Datei | Inhalt |
 |---|---|

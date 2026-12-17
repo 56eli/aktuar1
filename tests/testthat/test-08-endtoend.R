@@ -32,6 +32,22 @@ test_that("Einstiegssimulation liefert das geforderte Langformat reproduzierbar"
   expect_equal(m$Betrag_n, m$Betrag_b - m$Betrag_z, tolerance = 0.03)
 })
 
+test_that("n Pfade werden deterministisch gemittelt und aendern das Ergebnis", {
+  inp1 <- minimal_inputs(test_parameter(n = 1L, seed = 42L))
+  res1 <- run_simulation(inputs = inp1, save_output = FALSE)
+  inp2 <- minimal_inputs(test_parameter(n = 2L, seed = 42L))
+  res2 <- run_simulation(inputs = inp2, save_output = FALSE)
+  expect_equal(res1$n_paths, 1L)
+  expect_equal(res2$n_paths, 2L)
+  expect_false(isTRUE(all.equal(res1$brutto, res2$brutto)))
+  expect_false(isTRUE(all.equal(sum(res1$brutto$Betrag),
+                                sum(res2$brutto$Betrag))))
+  res2b <- run_simulation(inputs = inp2, save_output = FALSE)
+  expect_equal(res2$brutto, res2b$brutto)
+  expect_equal(res2$zediert, res2b$zediert)
+  expect_equal(res2$netto, res2b$netto)
+})
+
 test_that("aggregate_cashflow_view behaelt Zeilen mit Betrag 0.00", {
   ledger <- data.frame(
     Claim_id = "C1", Origin_year = 2000L, Calendar_year = 2024L,
