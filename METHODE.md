@@ -40,11 +40,11 @@ Der Lauf mit den gegebenen Parametern (n = 1, Seed 42) ergibt in Mio. EUR:
 |---|---|---|---|
 | Basis | bekannt | 14,15 | 0,37 |
 | Basis | unbekannt | 0,62 | 0,43 |
-| Groß | bekannt | 81,41 | 10,38 |
-| Groß | unbekannt | 44,27 | 1,36 |
+| Groß | bekannt | 81,41 | 10,24 |
+| Groß | unbekannt | 22,69 | 0,56 |
 | Sonder | bekannt | 30,67 | 1,35 |
 
-Die Summe ist 185,0. Zum Vergleich: Die HGB-Reserven 2023 der Anfalljahre 1989–2023 sind 223,5 (Schaden) und
+Die Summe ist 162,5. Zum Vergleich: Die HGB-Reserven 2023 der Anfalljahre 1989–2023 sind 223,5 (Schaden) und
 36,1 (Rente).
 
 **Rückversicherung.** `ergebnisse/cashflows_rv.csv` hat dieselben Spalten und dazu Sicht (zediert_Quote, zediert_XL,
@@ -53,14 +53,14 @@ netto); netto = brutto − Quote − XL je Zeile. Summen in Mio. EUR:
 | Segment | brutto | zediert Quote | zediert XL | netto |
 |---|---|---|---|---|
 | Basis | 15,57 | 3,73 | 0,00 | 11,84 |
-| Groß | 137,41 | 39,35 | 3,75 | 94,31 |
+| Groß | 114,89 | 34,49 | 3,90 | 76,50 |
 | Sonder | 32,03 | 12,14 | 14,11 | 5,77 |
-| Summe | 185,01 | 55,22 | 17,86 | 111,92 |
+| Summe | 162,49 | 50,36 | 18,02 | 94,11 |
 
 **Streuung und Wegfall.** `Rscript R/sensitivitaet.R` (etwa 2,5 min) schreibt `ergebnisse/sensitivitaet.csv`. Über die
-Seeds 1–30 bei n = 1 liegt die Summe brutto im Mittel bei 180,54 mit Standardabweichung 8,13, netto bei 106,08 mit
-4,76; die Streuung kommt ganz aus dem Segment Groß, Basis und Sonder sind deterministisch. Mit n = 30 (Seed 42) ergibt
-sich brutto 177,30 (netto 104,68); werden weggefallene Schäden nicht geschlossen, 208,16 (netto 126,43).
+Seeds 1–30 bei n = 1 liegt die Summe brutto im Mittel bei 163,82 mit Standardabweichung 6,34, netto bei 93,60 mit
+4,50; die Streuung kommt ganz aus dem Segment Groß, Basis und Sonder sind deterministisch. Mit n = 30 (Seed 42) ergibt
+sich brutto 163,11 (netto 94,83); werden weggefallene Schäden nicht geschlossen, 189,69 (netto 118,32).
 
 ## Entscheidungen
 
@@ -131,8 +131,8 @@ Großschaden darunter gilt im Folgejahr als geschlossen, ohne Zahlung (`schliess
 wirkt also auf die Pools. Der Basis-Chain-Ladder rechnet nur mit Zahlungen und bleibt davon unberührt. Begründung: Der Bestand 2023 ist dann vollständig, und
 ein Schaden, der nicht mehr geliefert wird, hat erkennbar keine Zahlungen mehr.
 
-Sensitivität bei n = 30: Mit `schliessen_bei_wegfall = FALSE` steigt die Summe von 177,3 auf 208,2; die ganze
-Änderung liegt im Segment Groß (129,7 auf 160,6, `ergebnisse/sensitivitaet.csv`). Das ist die größte einzelne
+Sensitivität bei n = 30: Mit `schliessen_bei_wegfall = FALSE` steigt die Summe von 163,1 auf 189,7; die ganze
+Änderung liegt im Segment Groß (115,5 auf 142,1, `ergebnisse/sensitivitaet.csv`). Das ist die größte einzelne
 Annahme dieses Laufs.
 
 ### Nachlauf (2.4.4)
@@ -155,11 +155,13 @@ Zustands.
 
 **Anzahl.** Die Anzahl folgt dem additiven Verfahren mit der Exposure:
 λ(a, n) = Exposure_a · Σ Anzahl(n) / Σ Exposure. Dabei ist n das Abwicklungsjahr des Großwerdens seit Anfall, und die
-Summen laufen über die Anfalljahre, in denen n schon beobachtet ist. Für alle offenen (a, n) zusammen ist λ = 71,1. Die
+Summen laufen über die Anfalljahre a, in denen n schon beobachtet ist und das Jahr des Großwerdens a + n − 1 in
+`years_for_ibnr_pools` liegt, wie bei sicr (Test „Spätgroß-Häufigkeit“). Für alle offenen (a, n) zusammen ist λ = 44,1. Die
 ganzzahlige Anzahl je Simulation ist abgerundetes λ plus ein Bernoulli-Wurf mit dem Nachkommaanteil (erwartungstreu,
 Test „runde_anzahl“). Über Abwicklungsjahr 35 hinaus gibt es keinen Nachlauf für die Anzahl.
 
-**Eintrittszustand.** Er wird aus bekannten Großschäden mit L in `years_for_ibnr_pools` gezogen, und zwar mit gleichem
+**Eintrittszustand.** Er wird aus bekannten Großschäden der Anfalljahre 1989–2023 mit L in `years_for_ibnr_pools`
+gezogen, und zwar mit gleichem
 n. Bei weniger als 5 Kandidaten wird das Fenster auf n ± 1, n ± 2 usw. erweitert. Der Eintrittszustand besteht aus der
 indexierten Zahlung im Jahr L, der Klasse am Ende von L und den im Jahr L anerkannten Renten. Danach läuft der Schaden
 durch die Pools wie ein bekannter Großschaden.
@@ -257,4 +259,4 @@ byte-gleiche CSV-Dateien (sha256 geprüft).
   Franchise, APK als Abzug, Limit als Haftstrecke) ist eine Annahme.
 - Der Wegfall-Schluss ist die größte Annahme (siehe Sensitivität oben).
 - Die Anfalljahre vor 1989 sind ausgeschlossen (15,0 Mio. HGB-Reserve offen).
-- Bei n = 1 streut das Ergebnis stark (Standardabweichung 8,1 Mio. auf die Summe).
+- Bei n = 1 streut das Ergebnis stark (Standardabweichung 6,3 Mio. auf die Summe).

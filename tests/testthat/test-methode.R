@@ -84,3 +84,22 @@ test_that("runde_anzahl ist ganzzahlig und erwartungstreu", {
   expect_true(all(x %in% c(2L, 3L)))
   expect_equal(mean(x), 2.3, tolerance = 0.01)
 })
+
+test_that("Spätgroß-Häufigkeit zählt nur Großwerdungen in years_for_ibnr_pools (wie sicr)", {
+  p <- list(first_orig_year = 2000L, last_orig_year = 2003L, years_for_ibnr_pools = 2002:2003)
+  ex <- data.frame(Origin_year = 2000:2003, Exposure = 1)
+  # n = 2: Großwerdung 2001 (außerhalb des Fensters) und 2002 (im Fenster)
+  st <- data.frame(Claim_id = c("a", "b"), oy = c(2000L, 2001L), L = c(2001L, 2002L), L_geschaetzt = FALSE)
+  an <- spaetgross_anzahl(st, ex, p, 2003L)
+  # im Fenster beobachtet: Anfalljahre 2001, 2002 -> 1 Großwerdung / Exposure 2
+  expect_equal(an$lambda[an$Anfalljahr == 2003L & an$n == 2L], 0.5)
+})
+
+test_that("Spender für Spätgroßschäden nur aus den Anfalljahren first_orig_year..last_orig_year", {
+  p <- c(p_test, list(first_orig_year = 2000L, last_orig_year = 2003L, years_for_ibnr_pools = 2002:2003))
+  st <- data.frame(Claim_id = c("alt", "neu"), oy = c(1990L, 2001L), L = c(2002L, 2002L), L_geschaetzt = FALSE)
+  d <- data.frame(Claim_id = c("alt", "neu"), Calendar_year = 2002L, cl_pay_i = c(5e5, 6e5), cl_res_i = 0)
+  rp <- data.frame(Claim_id = character(0), Entering_year = integer(0))
+  e <- spaetgross_eintritte(d, st, p, rp)
+  expect_equal(e$Claim_id, "neu")
+})

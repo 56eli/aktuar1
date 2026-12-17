@@ -42,7 +42,7 @@ bekannte_gross_zustaende <- function(d, st, p, bewertungsjahr) {
 
 # Erwartete Anzahl Spätgroßschäden je Anfalljahr a und Abwicklungsjahr n des Großwerdens (additives Verfahren mit
 # der Exposure als Bestandsgröße): lambda(a, n) = Exposure_a * Summe Anzahl(n) / Summe Exposure der Anfalljahre,
-# in denen n schon beobachtet ist.
+# in denen n schon beobachtet ist und das Jahr des Großwerdens a + n - 1 in years_for_ibnr_pools liegt (wie sicr).
 spaetgross_anzahl <- function(st, exposure, p, bewertungsjahr) {
   aj <- p$first_orig_year:p$last_orig_year
   ex <- setNames(exposure$Exposure, exposure$Origin_year)[as.character(aj)]
@@ -50,7 +50,8 @@ spaetgross_anzahl <- function(st, exposure, p, bewertungsjahr) {
   n_gross <- g$L - g$oy + 1L
   n_max <- bewertungsjahr - min(aj) + 1L
   rate <- vapply(seq_len(n_max), function(n) {
-    beob <- aj[aj + n - 1L <= bewertungsjahr]
+    beob <- aj[aj + n - 1L <= bewertungsjahr & (aj + n - 1L) %in% p$years_for_ibnr_pools]
+    if (!length(beob)) return(0)
     sum(n_gross == n & g$oy %in% beob) / sum(ex[as.character(beob)])
   }, numeric(1))
   out <- expand.grid(Anfalljahr = aj, n = seq_len(n_max))
@@ -68,7 +69,8 @@ runde_anzahl <- function(lambda) {
 # Eintrittszustände bekannter Großschäden im Jahr des Großwerdens (L in years_for_ibnr_pools): indexierte Zahlung im
 # Jahr L, Reserveklasse am Ende von L, im Jahr L anerkannte Renten. Gruppe n = Abwicklungsjahr des Großwerdens.
 spaetgross_eintritte <- function(d, st, p, renten_pool) {
-  g <- st[!is.na(st$L) & !st$L_geschaetzt & st$L %in% p$years_for_ibnr_pools, ]
+  g <- st[!is.na(st$L) & !st$L_geschaetzt & st$L %in% p$years_for_ibnr_pools &
+            st$oy %in% p$first_orig_year:p$last_orig_year, ]
   z <- d[match(paste(g$Claim_id, g$L), paste(d$Claim_id, d$Calendar_year)), ]
   key_r <- paste(renten_pool$Claim_id, renten_pool$Entering_year)
   data.frame(Claim_id = g$Claim_id, n = g$L - g$oy + 1L, pay_i = z$cl_pay_i,
