@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>sicr und zwei unabhängige Umsetzungen: ein Vergleich</title>
+<!-- Erzeugt von vergleich/R/auswertung.R aus docs/vorlage.html; nicht von Hand ändern. -->
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 52rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.5; color: #222; }
+  h1 { font-size: 1.6rem; } h2 { margin-top: 2.2rem; border-bottom: 1px solid #ddd; padding-bottom: .2rem; }
+  table { border-collapse: collapse; margin: 1rem 0; font-size: .95rem; }
+  th, td { border: 1px solid #ccc; padding: .3rem .6rem; vertical-align: top; }
+  th { background: #f4f4f4; text-align: left; } td.z { text-align: right; white-space: nowrap; }
+  img { max-width: 100%; height: auto; display: block; margin: 1rem 0; }
+  .klein { font-size: .9rem; color: #555; } code { font-size: .9em; }
+  .A { color: #4c4c4c; font-weight: 600; } .C { color: #1f77b4; font-weight: 600; } .D { color: #d62728; font-weight: 600; }
+</style>
+</head>
+<body>
+<h1>sicr und zwei unabhängige Umsetzungen derselben Methode</h1>
+<p class="klein">Stand: {{STAND}}</p>
+
+<h2>Worum es geht</h2>
+<p>Das R-Paket <a href="https://github.com/dskowasch/sicr/tree/c0ad2ad"><span class="A">sicr 1.1.1</span></a> (im Folgenden <span class="A">A</span>) setzt die stochastische Einzelschadenreservierung aus dem DAV-Ergebnisbericht um. Zwei KI-Agenten haben dieselbe Methode unabhängig voneinander neu in R umgesetzt. Grundlage waren nur der Bericht, die Eingabedaten und die Parameter, nicht der Code von sicr (<a href="https://github.com/56eli/aktuar1/issues/3">Auftrag, Issue #3</a>): <span class="C">C</span> (Agent cl1, <a href="https://github.com/56eli/aktuar1/pull/4">PR #4</a>) und <span class="D">D</span> (Agent oc1, <a href="https://github.com/56eli/aktuar1/pull/5">PR #5</a>). Alle drei rechnen auf den Beispieldaten aus sicr mit denselben Parametern (<a href="https://github.com/56eli/aktuar1/blob/main/parameter/parameter.R"><code>parameter.R</code></a>).</p>
+<p>Diese Seite zeigt, wo <span class="C">C</span> und <span class="D">D</span> die Methode anders umsetzen als sicr und was das in Zahlen bewirkt. Die Abweichungen sind keine Wertung: Wo der Bericht eine Frage offenlässt, hat jede Umsetzung anders entschieden.</p>
+
+<h2>Ergebnis auf einen Blick</h2>
+<p>Jede Umsetzung wurde {{SEEDS}}-mal mit n = 1 gerechnet (Seeds 1–{{SEEDS}}). Ein einzelner Seed lässt sich zwischen den Umsetzungen nicht vergleichen, weil jede ihre Zufallszahlen anders zieht. Verglichen werden deshalb Mittelwert und Standardabweichung über die Seeds. Beträge in Mio. EUR, nominal und undiskontiert, für die Zahlungsjahre ab 2024.</p>
+{{TAB_GESAMT}}
+<p class="klein">Mittel ± Standardabweichung. Netto ist nach Quote und XL. Bei A ist netto ohne Basisschäden, weil <code>sicr()</code> sie nicht rechnet.</p>
+<p>Der Hauptlauf <code>sicr()</code> rechnet nur Großschäden, Spätgroßschäden und Renten. Basisschäden rechnet er nicht, dafür gibt es eigene Funktionen außerhalb von <code>sicr()</code> (<a href="https://github.com/dskowasch/sicr/blob/c0ad2ad/R/small_claims.R#L444"><code>small_claims.R:444</code></a>). Ohne die Basisschäden, also auf gleicher Grundlage:</p>
+{{TAB_GROSS}}
+
+<h2>Aufteilung nach Posten</h2>
+<img src="bilder/posten.svg" alt="Balkendiagramm: Mittelwerte je Posten für A, C und D">
+<p>sicr trennt die Zahlungen von Spätgroßschäden nicht nach Schaden und Rente. Deshalb ist „Groß unbekannt“ hier für alle drei zusammengefasst.</p>
+{{TAB_POSTEN}}
+
+<h2>Von sicr zu C und zu D</h2>
+<img src="bilder/bruecke.svg" alt="Brückendiagramm von A zu C und zu D">
+{{TAB_BRUECKE}}
+<ul>
+  <li><b>Basisschäden:</b> Beide Umsetzungen rechnen sie mit, sicr im Hauptlauf nicht. Bei beiden macht das etwa 15 Mio. aus.</li>
+  <li><b>Sonderschäden (nur <span class="C">C</span>):</b> <span class="C">C</span> erkennt 10 Großschäden als Sonderschäden, weil ihre Reserve über jeder Reserve liegt, die in ihrem Pool je beobachtet wurde. Diese Schäden setzt <span class="C">C</span> deterministisch mit der HGB-Reserve an, statt sie durch die Pools zu simulieren. In sicr sind Sonderschäden eine Eingabe des Anwenders, im Beispiel gibt es keine. <span class="D">D</span> erkennt im Beispiel keine Sonderschäden. Den Effekt zeigt ein zweiter Lauf von <span class="C">C</span>, in dem die Erkennung abgeschaltet ist.</li>
+  <li><b>Übrige Unterschiede:</b> Das ist der Rest, der sich aus vielen kleinen Entscheidungen zusammensetzt (siehe unten). Er ist in beiden Fällen klein gegenüber der Streuung von einem Seed zum nächsten.</li>
+</ul>
+
+<h2>Auszahlungsmuster</h2>
+<img src="bilder/zahlungsmuster.svg" alt="Liniendiagramm: Zahlungen je Jahr für A, C und D">
+<p>Gezeigt sind die Groß- und Sonderschäden brutto je Zahlungsjahr, ohne Basisschäden. {{TEXT_MUSTER}}</p>
+
+<h2>Wo C und D anders vorgehen</h2>
+{{TAB_UNTERSCHIEDE}}
+<p>Die vollständige Gegenüberstellung je Schritt des Berichts, mit Belegstellen im Code aller drei Umsetzungen, steht in der <a href="https://github.com/56eli/aktuar1/blob/main/vergleich/methodenmatrix.md">Methodenmatrix</a>.</p>
+
+<h2>Was vor dem Vergleich behoben wurde</h2>
+<p>Ein erster Vergleich hat in <span class="C">C</span> und <span class="D">D</span> je zwei Fehler gezeigt. Sie sind behoben, jeweils mit einem Test, der vorher fehlschlug. Auslegungen blieben unverändert, sonst wären <span class="C">C</span> und <span class="D">D</span> nur Kopien von sicr.</p>
+<table>
+  <tr><th>Umsetzung</th><th>Fehler</th><th>Behoben in</th></tr>
+  <tr><td class="C">C</td><td>Die Häufigkeit der Spätgroßschäden nahm alle beobachteten Großwerdungen statt nur der in <code>years_for_ibnr_pools</code>. Die erwartete Anzahl sinkt dadurch von 71,1 auf 44,1 (sicr: 43).</td><td><a href="https://github.com/56eli/aktuar1/commit/215ff12">215ff12</a></td></tr>
+  <tr><td class="C">C</td><td>Die Spender für Spätgroßschäden kamen auch aus Anfalljahren vor 1989.</td><td><a href="https://github.com/56eli/aktuar1/commit/215ff12">215ff12</a></td></tr>
+  <tr><td class="D">D</td><td>Der Parameter <code>n</code> wurde ignoriert, es lief immer genau ein Pfad.</td><td><a href="https://github.com/56eli/aktuar1/commit/7dc89ae">7dc89ae</a></td></tr>
+  <tr><td class="D">D</td><td>Die XL-Rückversicherung ließ die Zahlungen bis 2023 außer Acht, wenn sie die Priorität prüfte.</td><td><a href="https://github.com/56eli/aktuar1/commit/7dc89ae">7dc89ae</a></td></tr>
+</table>
+
+<h2>Wie gerechnet wurde</h2>
+<p>Der Rechenrahmen liegt in <a href="https://github.com/56eli/aktuar1/tree/main/vergleich/R"><code>vergleich/R/</code></a>. Er checkt die Stände von <span class="C">C</span> und <span class="D">D</span> per Commit aus, rechnet <span class="A">A</span> aus dem Quellcode von sicr und schreibt alle Zahlen dieser Seite neu:</p>
+<pre><code>git clone https://github.com/dskowasch/sicr.git /tmp/sicr &amp;&amp; git -C /tmp/sicr checkout c0ad2ad
+bash vergleich/R/rechne.sh /tmp/sicr &lt;sha_C&gt; &lt;sha_D&gt; 30
+Rscript vergleich/R/auswertung.R</code></pre>
+<p>Für <span class="A">A</span> braucht es die Pakete aus den Imports von sicr (data.table, dplyr, tidyr, magrittr). <span class="C">C</span> und <span class="D">D</span> kommen mit Base R aus. Die Rohdaten je Seed werden nicht eingecheckt, die Tabellen liegen in <a href="https://github.com/56eli/aktuar1/tree/main/vergleich/ergebnisse"><code>vergleich/ergebnisse/</code></a>.</p>
+<p class="klein">Abbildung von sicr auf die Posten: „bekannt, Schaden“ = <code>Claim_payments</code>, „bekannt, Rente“ = <code>Active_annuities_payments</code> + <code>Future_annuities_payments</code>, „unbekannt“ = <code>Gross_sum</code> der Spätgroßschäden, netto = <code>Gross_sum</code> − <code>Reinsurance_sum</code>. Netto ist bei sicr deshalb ohne Basisschäden.</p>
+</body>
+</html>
