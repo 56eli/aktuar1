@@ -32,7 +32,8 @@ sonder_cashflow <- function(sz, pi) {
   teile <- lapply(seq_len(nrow(sz)), function(x) {
     e <- erwartete_pool_zahlungen(pi, sz$i[x], sz$k[x])
     muster <- if (sum(e) > 0) e / sum(e) else c(1, rep(0, length(e) - 1L))
-    data.frame(Anfalljahr = sz$Anfalljahr[x], Jahr = sz$y[x] + seq_along(e), Betrag = sz$res[x] * muster)
+    data.frame(Anfalljahr = sz$Anfalljahr[x], Jahr = sz$y[x] + seq_along(e), Betrag = sz$res[x] * muster,
+               id = sz$Claim_id[x], stringsAsFactors = FALSE)
   })
   do.call(rbind, teile)
 }

@@ -2,20 +2,26 @@
 
 # Simuliert Pfade ab dem Zustand am Ende des Jahres y (Abwicklungsjahr seit Großwerden i, Reserveklasse k).
 # Rückgabe: Schadenzahlungen (Anfalljahr, Jahr, Betrag nominal) und neu entstandene Renten (für renten_cashflow).
+# start$id (optional) kennzeichnet den Pfad eines Einzelschadens; er wird an Zahlungen und Renten weitergereicht
+# (für die Rückversicherung je Schaden und Simulation, 3.2.1).
 simuliere_pfade <- function(start, pi, tf, renten_pool) {
   a <- start$Anfalljahr; i <- start$i; k <- start$k; y <- start$y
+  id <- if (is.null(start$id)) rep(NA_character_, nrow(start)) else as.character(start$id)
   aktiv <- which(i < pi$T)
   zahl <- list(); neu <- list()
   while (length(aktiv)) {
     zeile <- ziehe(pi, i[aktiv], k[aktiv])
     jahr <- y[aktiv] + 1L
     betrag <- zahlung_aus_zeile(pi, zeile, i[aktiv]) * tf[as.character(jahr)]
-    zahl[[length(zahl) + 1L]] <- data.frame(Anfalljahr = a[aktiv], Jahr = jahr, Betrag = unname(betrag))
+    zahl[[length(zahl) + 1L]] <- data.frame(Anfalljahr = a[aktiv], Jahr = jahr, Betrag = unname(betrag),
+                                            id = id[aktiv], stringsAsFactors = FALSE)
     r <- pi$obs$renten[zeile]
     hat <- which(lengths(r) > 0)
     if (length(hat) && !is.null(renten_pool)) {
       w <- rep(hat, lengths(r[hat]))
-      neu[[length(neu) + 1L]] <- neue_renten(renten_pool, unlist(r[hat]), jahr[w], a[aktiv][w], tf)
+      nr <- neue_renten(renten_pool, unlist(r[hat]), jahr[w], a[aktiv][w], tf)
+      nr$id <- id[aktiv][w]
+      neu[[length(neu) + 1L]] <- nr
     }
     k[aktiv] <- pi$obs$neu_kl[zeile]
     i[aktiv] <- i[aktiv] + 1L
@@ -85,14 +91,18 @@ simuliere_spaetgross <- function(anzahl, eintritte, pi, tf, renten_pool) {
   a <- anzahl$Anfalljahr[w]; n <- anzahl$n[w]
   e <- vapply(n, function(x) { kk <- kandidaten_fuer(eintritte, x); kk[sample.int(length(kk), 1L)] }, integer(1))
   y0 <- a + n - 1L
-  zahl0 <- data.frame(Anfalljahr = a, Jahr = y0, Betrag = unname(eintritte$pay_i[e] * tf[as.character(y0)]))
+  id <- paste0("spaet@", seq_along(a))
+  zahl0 <- data.frame(Anfalljahr = a, Jahr = y0, Betrag = unname(eintritte$pay_i[e] * tf[as.character(y0)]), id = id,
+                      stringsAsFactors = FALSE)
   r <- eintritte$renten[e]
   hat <- which(lengths(r) > 0)
   neu0 <- NULL
   if (length(hat) && !is.null(renten_pool)) {
     ww <- rep(hat, lengths(r[hat]))
     neu0 <- neue_renten(renten_pool, unlist(r[hat]), y0[ww], a[ww], tf)
+    neu0$id <- id[ww]
   }
-  weiter <- simuliere_pfade(data.frame(Anfalljahr = a, i = 1L, k = eintritte$k[e], y = y0), pi, tf, renten_pool)
+  weiter <- simuliere_pfade(data.frame(Anfalljahr = a, i = 1L, k = eintritte$k[e], y = y0, id = id,
+                                       stringsAsFactors = FALSE), pi, tf, renten_pool)
   list(zahlungen = rbind(zahl0, weiter$zahlungen), renten = rbind(neu0, weiter$renten))
 }

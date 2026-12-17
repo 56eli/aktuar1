@@ -5,7 +5,7 @@ Daten `daten/*.rda`, Parameter `parameter/parameter.R`. Nur Base R und `testthat
 
 ## Ablauf
 
-`Rscript R/lauf.R` aus dem Wurzelverzeichnis (etwa 2 s auf br1). Ablauf in `R/reservierung.R`, Funktion `reserviere()`:
+`Rscript R/lauf.R` aus dem Wurzelverzeichnis (etwa 4 s auf br1). Ablauf in `R/reservierung.R`, Funktion `reserviere()`:
 
 | Schritt | Bericht | Code |
 |---|---|---|
@@ -22,8 +22,9 @@ Daten `daten/*.rda`, Parameter `parameter/parameter.R`. Nur Base R und `testthat
 | Basisschäden, Schadenanteil | 2.3.1 | `basis.R: basis_dreiecke`, `basis_schaden_cashflow` |
 | Basisschäden, Rentenanteil | 2.3.2 | `renten.R: renten_cashflow` (deterministisch), `basis.R: basis_renten_zukunft` |
 | Sonderschäden | 2.5, 2.5.1, 2.5.2 | `sonder.R` |
-| Rückversicherung | 2.6 | nicht umgesetzt, siehe „Offen“ |
-| Ausgabe im Langformat | – | `reservierung.R: summiere`, `lauf.R` |
+| Rückversicherung | 2.6, 3.2.1 | `rueckversicherung.R`, `reservierung.R: rv_ergebnis` |
+| Ausgabe im Langformat | – | `reservierung.R: markiere`, `verdichte`, `lauf.R` |
+| Sensitivitäten | – | `sensitivitaet.R` (eigener Lauf) |
 
 ## Ergebnis
 
@@ -46,9 +47,20 @@ Der Lauf mit den gegebenen Parametern (n = 1, Seed 42) ergibt in Mio. EUR:
 Die Summe ist 185,0. Zum Vergleich: Die HGB-Reserven 2023 der Anfalljahre 1989–2023 sind 223,5 (Schaden) und
 36,1 (Rente).
 
-**Streuung bei n = 1.** Über die Seeds 1–30 liegt die Summe im Mittel bei 180,5 mit einer Standardabweichung von 8,1.
-Groß bekannt Schaden streut mit 5,5, Groß unbekannt Schaden mit 5,0. Mit n = 30 ergibt sich 177,3 bei einer Laufzeit
-von 2,5 s. Basis und Sonder sind deterministisch.
+**Rückversicherung.** `ergebnisse/cashflows_rv.csv` hat dieselben Spalten und dazu Sicht (zediert_Quote, zediert_XL,
+netto); netto = brutto − Quote − XL je Zeile. Summen in Mio. EUR:
+
+| Segment | brutto | zediert Quote | zediert XL | netto |
+|---|---|---|---|---|
+| Basis | 15,57 | 3,73 | 0,00 | 11,84 |
+| Groß | 137,41 | 39,35 | 3,75 | 94,31 |
+| Sonder | 32,03 | 12,14 | 14,11 | 5,77 |
+| Summe | 185,01 | 55,22 | 17,86 | 111,92 |
+
+**Streuung und Wegfall.** `Rscript R/sensitivitaet.R` (etwa 2,5 min) schreibt `ergebnisse/sensitivitaet.csv`. Über die
+Seeds 1–30 bei n = 1 liegt die Summe brutto im Mittel bei 180,54 mit Standardabweichung 8,13, netto bei 106,08 mit
+4,76; die Streuung kommt ganz aus dem Segment Groß, Basis und Sonder sind deterministisch. Mit n = 30 (Seed 42) ergibt
+sich brutto 177,30 (netto 104,68); werden weggefallene Schäden nicht geschlossen, 208,16 (netto 126,43).
 
 ## Entscheidungen
 
@@ -211,6 +223,29 @@ Bewertet werden die Anfalljahre 1989–2023 (`first_orig_year` bis `last_orig_ye
 nur die Pools. Im Jahr 2023 sind das 127 Schäden mit Zeilen, davon 126 offen, mit zusammen 15,0 Mio. HGB-Reserve. Diese
 Schäden sind nicht im Ergebnis.
 
+### Rückversicherung (2.6, 3.2.1)
+
+Der Bericht nennt die Bausteine (Quote, Schadenexzedent je Risiko, Indexklausel), nicht die Formeln
+und nicht die Bedeutung der Vertragsfelder in `reinsurance_xmpl`. Entschieden wurde (Empfehlung cl1):
+
+- **Reihenfolge.** Erst die Quote (`Quota_share` jeder Bruttozahlung), dann der Exzedent je Risiko auf den Selbstbehalt
+  nach Quote (2.6.1: „Quote und einem anschließenden Schadenexzedenten“).
+- **Deckung.** `Limit` ist die Haftstrecke: Deckung `Limit xs Priority` auf die kumulierte Zahlung des Schadens.
+- **Indexklausel.** Priorität und Haftstrecke werden mit dem Stabilisierungsfaktor s = Σ z_t / Σ (z_t / g_t)
+  multipliziert, g_t = Index_re_t / Index_re_Base_year, künftig mit `index_re_future`. FIC: volle Klausel. SIC:
+  Franchise, g_t gilt nur über 1 + `Margin`, sonst 1. APK: Abzugsvariante, max(1, g_t − `Margin`). `none` oder
+  Priorität 0: kein Exzedent (Anfalljahre 1994–1998).
+- **Was der Exzedent sieht.** Jeden bekannten Großschaden je Simulation mit allen vergangenen Zahlungen aus
+  `claims_data_xmpl` (Schaden + Rente, auch vor dem Großwerden) und seinem simulierten Pfad samt Renten. Spätgroßschäden
+  nur mit ihrem simulierten Pfad ab L; ihr Basisanteil vor L wird nicht verfolgt (Vereinfachung). Sonderschäden mit dem
+  erwarteten Pfad und ihren Renten. Basis nur Quote.
+- **Aufteilung.** Die XL-Entlastung eines Jahres wird nach dem Bruttoanteil von Schaden und Rente in diesem Jahr
+  aufgeteilt. Ausgegeben werden nur Jahre nach 2023; Entlastungen bis 2023 gelten als abgerechnet.
+- **Negative Zahlungen** (Regresse in den Pools) senken die kumulierte Zahlung und damit die Deckung: zwei Zeilen haben
+  eine negative XL-Entlastung (zusammen −1 328 EUR).
+
+Das größte XL-Volumen liegt bei den Sonderschäden (14,11 von 17,86), weil ihre Reserven die Priorität weit übersteigen.
+
 ### Simulationen
 
 Es gilt `n` = 1 und `seed` = 42 aus den Parametern, mit `set.seed` einmal vor der Simulation. Zwei Läufe ergeben
@@ -218,10 +253,8 @@ byte-gleiche CSV-Dateien (sha256 geprüft).
 
 ## Offen
 
-- **Rückversicherung (2.6).** Sie ist nicht umgesetzt, obwohl `use_reinsurance = TRUE` gesetzt ist. Laut Auftrag ist sie
-  optional. Die Vertragsarten in `reinsurance_xmpl` (FIC/SIC/APK/none) erklärt der Bericht nicht. Was APK bedeutet, ist
-  unklar.
-- `index_re_future` wird deshalb nicht genutzt.
+- **Lesart der Rückversicherung.** Der Bericht erklärt FIC/SIC/APK und das Feld `Limit` nicht; die Lesart oben (SIC als
+  Franchise, APK als Abzug, Limit als Haftstrecke) ist eine Annahme.
 - Der Wegfall-Schluss ist die größte Annahme (siehe Sensitivität oben).
 - Die Anfalljahre vor 1989 sind ausgeschlossen (15,0 Mio. HGB-Reserve offen).
 - Bei n = 1 streut das Ergebnis stark (Standardabweichung 8,1 Mio. auf die Summe).

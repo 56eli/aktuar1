@@ -65,14 +65,18 @@ renten_cashflow <- function(r, tafel, stochastisch, horizont = 2300L) {
     n <- pmax(bis - von + 1L, 0L)
     w <- rep(seq_len(nrow(r)), n)
     jahr <- von[w] + sequence(n) - 1L
-    return(data.frame(Anfalljahr = r$Anfalljahr[w], Jahr = jahr, Betrag = r$jahresrente[w]))
+    out <- data.frame(Anfalljahr = r$Anfalljahr[w], Jahr = jahr, Betrag = r$jahresrente[w])
+    if (!is.null(r$id)) out$id <- as.character(r$id[w])
+    return(out)
   }
   teile <- lapply(seq_len(nrow(r)), function(x) {
     if (von[x] > ende[x]) return(NULL)
     s <- ueberleben(tafel, r$geschlecht[x], r$geburt[x], r$ab[x], ende[x])
     jahre <- von[x]:ende[x]
     s <- unname(s[as.character(jahre)])
-    data.frame(Anfalljahr = r$Anfalljahr[x], Jahr = jahre, Betrag = r$jahresrente[x] * s)[s > 0, ]
+    out <- data.frame(Anfalljahr = r$Anfalljahr[x], Jahr = jahre, Betrag = r$jahresrente[x] * s)
+    if (!is.null(r$id)) out$id <- as.character(r$id[x])
+    out[s > 0, ]
   })
   do.call(rbind, teile)
 }

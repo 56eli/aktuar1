@@ -1,5 +1,5 @@
 wurzel <- normalizePath(file.path("..", ".."))
-for (f in c("daten.R", "pools.R", "renten.R", "gross.R", "basis.R", "sonder.R", "reservierung.R"))
+for (f in c("daten.R", "pools.R", "renten.R", "gross.R", "basis.R", "sonder.R", "rueckversicherung.R", "reservierung.R"))
   source(file.path(wurzel, "R", f))
 p_test <- list(reserve_classes = c(1, 200001, 400001, 700001, 1400001), start_of_tail = 17L, end_of_tail = 50L,
                years_for_pools = 2000:2030, lower_outlier_limit = -Inf, upper_outlier_limit = Inf, threshold = 400000)
