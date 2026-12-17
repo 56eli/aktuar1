@@ -1,6 +1,6 @@
 # Ein Lauf von sicr 1.1.1 (Methode A) auf daten/ und parameter/ des Repos.
 # Aufruf: Rscript vergleich/R/lauf_A.R <sicr-Verzeichnis> <n> <seed> <ausgabe.csv>
-# Braucht data.table, magrittr, dplyr, tidyr (Imports von sicr). Schreibt das Langformat von C/D, nur Großschäden:
+# Braucht data.table, dplyr, tidyr (Imports von sicr) und magrittr. Schreibt das Langformat von C/D, nur Großschäden:
 # bekannt/Schaden = Claim_payments, bekannt/Rente = Active + Future_annuities_payments,
 # unbekannt = Gross_sum (sicr trennt Spätgroßschäden nicht nach Schaden/Rente), Sicht brutto und netto.
 suppressMessages({library(data.table); library(magrittr); library(dplyr); library(tidyr)})

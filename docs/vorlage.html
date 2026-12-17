@@ -27,7 +27,7 @@
 <h2>Ergebnis auf einen Blick</h2>
 <p>Jede Umsetzung wurde {{SEEDS}}-mal mit n = 1 gerechnet (Seeds 1–{{SEEDS}}). Ein einzelner Seed lässt sich zwischen den Umsetzungen nicht vergleichen, weil jede ihre Zufallszahlen anders zieht. Verglichen werden deshalb Mittelwert und Standardabweichung über die Seeds. Beträge in Mio. EUR, nominal und undiskontiert, für die Zahlungsjahre ab 2024.</p>
 {{TAB_GESAMT}}
-<p class="klein">Mittel ± Standardabweichung. Netto ist nach Quote und XL. Bei A ist netto ohne Basisschäden, weil <code>sicr()</code> sie nicht rechnet.</p>
+<p class="klein">Mittel ± Standardabweichung. Netto ist nach Quote und XL. Bei A ist netto ohne Basisschäden, weil <code>sicr()</code> sie nicht rechnet. Die Posten weiter unten können sich durch Rundung um 0,01 von diesen Summen unterscheiden.</p>
 <p>Der Hauptlauf <code>sicr()</code> rechnet nur Großschäden, Spätgroßschäden und Renten. Basisschäden rechnet er nicht, dafür gibt es eigene Funktionen außerhalb von <code>sicr()</code> (<a href="https://github.com/dskowasch/sicr/blob/c0ad2ad/R/small_claims.R#L444"><code>small_claims.R:444</code></a>). Ohne die Basisschäden, also auf gleicher Grundlage:</p>
 {{TAB_GROSS}}
 
@@ -68,7 +68,7 @@
 <pre><code>git clone https://github.com/dskowasch/sicr.git /tmp/sicr &amp;&amp; git -C /tmp/sicr checkout c0ad2ad
 bash vergleich/R/rechne.sh /tmp/sicr &lt;sha_C&gt; &lt;sha_D&gt; 30
 Rscript vergleich/R/auswertung.R</code></pre>
-<p>Für <span class="A">A</span> braucht es die Pakete aus den Imports von sicr (data.table, dplyr, tidyr, magrittr). <span class="C">C</span> und <span class="D">D</span> kommen mit Base R aus. Die Rohdaten je Seed werden nicht eingecheckt, die Tabellen liegen in <a href="https://github.com/56eli/aktuar1/tree/main/vergleich/ergebnisse"><code>vergleich/ergebnisse/</code></a>.</p>
+<p>Für <span class="A">A</span> braucht es data.table, dplyr und tidyr aus den Imports von sicr, dazu magrittr. <span class="C">C</span> und <span class="D">D</span> kommen mit Base R aus. Die Rohdaten je Seed werden nicht eingecheckt, die Tabellen liegen in <a href="https://github.com/56eli/aktuar1/tree/main/vergleich/ergebnisse"><code>vergleich/ergebnisse/</code></a>.</p>
 <p class="klein">Abbildung von sicr auf die Posten: „bekannt, Schaden“ = <code>Claim_payments</code>, „bekannt, Rente“ = <code>Active_annuities_payments</code> + <code>Future_annuities_payments</code>, „unbekannt“ = <code>Gross_sum</code> der Spätgroßschäden, netto = <code>Gross_sum</code> − <code>Reinsurance_sum</code>. Netto ist bei sicr deshalb ohne Basisschäden.</p>
 </body>
 </html>
