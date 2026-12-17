@@ -92,8 +92,8 @@ Manche Schäden beginnen in den Daten erst nach ihrem Anfalljahr und sind schon 
 sie lässt sich L nicht ermitteln. Es wird aus `expected_year_of_growing_large` = 3 geschätzt (Abwicklungsjahr seit
 Anfall, 1 = Anfalljahr): L = Anfalljahr + 2, höchstens das erste beobachtete Jahr. Das betrifft 85 Schäden.
 
-Zur Einordnung: Die Großschäden mit voller Historie werden im Mittel im Abwicklungsjahr 2,8 groß (Median 2). Diese
-Schäden gehen in die Pools ein, aber nicht in die Spätgroß-Häufigkeiten und nicht in die Eintrittszustände.
+Zur Einordnung: Die Großschäden mit voller Historie werden im Mittel im Abwicklungsjahr 2,8 groß (Median 2). Die 85 Schäden mit
+geschätztem L gehen in die Pools ein, aber nicht in die Spätgroß-Häufigkeiten und nicht in die Eintrittszustände.
 
 ### Abwicklungsjahre (2.4.1)
 
@@ -131,8 +131,8 @@ Großschaden darunter gilt im Folgejahr als geschlossen, ohne Zahlung (`schliess
 wirkt also auf die Pools. Der Basis-Chain-Ladder rechnet nur mit Zahlungen und bleibt davon unberührt. Begründung: Der Bestand 2023 ist dann vollständig, und
 ein Schaden, der nicht mehr geliefert wird, hat erkennbar keine Zahlungen mehr.
 
-Sensitivität bei n = 30: Mit `schliessen_bei_wegfall = FALSE` steigt die Summe von 177,3 auf 208,2. Groß bekannt
-Schaden steigt dabei von 81,0 auf 101,4 und Groß unbekannt Schaden von 36,0 auf 45,1. Das ist die größte einzelne
+Sensitivität bei n = 30: Mit `schliessen_bei_wegfall = FALSE` steigt die Summe von 177,3 auf 208,2; die ganze
+Änderung liegt im Segment Groß (129,7 auf 160,6, `ergebnisse/sensitivitaet.csv`). Das ist die größte einzelne
 Annahme dieses Laufs.
 
 ### Nachlauf (2.4.4)
