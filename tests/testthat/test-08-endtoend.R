@@ -76,3 +76,35 @@ test_that("Ausgabedateien werden mit korrekten Spalten geschrieben", {
   expect_equal(nrow(b), nrow(res$brutto))
   unlink(td, recursive = TRUE)
 })
+
+test_that("End-to-End-XL nutzt die Vorzahlungshistorie aus run_simulation", {
+  inp <- minimal_inputs(test_parameter(
+    n = 1L, seed = 42L, threshold = 100,
+    first_orig_year = 2000L, last_orig_year = 2023L,
+    index_gross_future = 0, index_re_future = 0,
+    start_of_tail = 17L, end_of_tail = 50L,
+    years_for_pools = 2014:2023, years_for_ibnr_pools = 2023:2023,
+    use_annuities = FALSE, use_reinsurance = TRUE))
+  inp$historic_indices <- data.frame(
+    Calendar_year = 1990:2023, Index_gross = 0, Index_re = 0)
+  inp$claims <- data.frame(
+    Claim_id = c("Target", "Target", "Donor", "Donor"),
+    Origin_year = c(2020L, 2020L, 2021L, 2021L),
+    Calendar_year = c(2023L, 2023L, 2022L, 2023L),
+    Cl_payment_cal = c(120, 0, 0, 10),
+    Cl_reserve = c(10, 0, 100, 0),
+    An_payment_cal = c(0, 0, 0, 0),
+    An_reserve = c(0, 0, 0, 0),
+    stringsAsFactors = FALSE)
+  inp$reinsurance <- data.frame(
+    Origin_year = 2000:2023, Priority = 100, Limit = 100, Base_year = 2000,
+    Margin_type = "none", Margin = 0, Quota_share = 0.2,
+    stringsAsFactors = FALSE)
+  inp$exposure <- data.frame(Origin_year = 2000:2023, Exposure = 0)
+  res <- run_simulation(inputs = inp, save_output = FALSE)
+  # Zielschaden: Vorzahlung 120 < Prioritaet 100 nach Quote 0,2 (retained 96),
+  # kuenftige Zahlung 10 -> retained 104 -> XL 4; Quote 2 -> zediert 6.
+  expect_equal(res$brutto$Betrag, 10)
+  expect_equal(res$zediert$Betrag, 6)
+  expect_equal(res$netto$Betrag, 4)
+})

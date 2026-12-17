@@ -100,17 +100,17 @@ Ergebnis (Exit-Code 0, 2026-12-17, nach Fixrunde 2):
 05-grossschaeden: ..............
 06-spaetgrossschaeden: .........
 07-rueckversicherung: ......................
-08-endtoend: ..............................
+08-endtoend: .................................
 
 ══ DONE ════════════════════════════════════════════════════════════════════════
 ```
 
-Die 28 `test_that`-Fälle decken Indexierung/Normierung, Jahresraster und Methode 3,
+Die 29 `test_that`-Fälle decken Indexierung/Normierung, Jahresraster und Methode 3,
 Sonderschaden-Kennzeichnung, Sterbetafel/Altersverschiebung, deterministische und stochastische
 Renten, Basis-Chain-Ladder, Regel-/Nachlaufpool und Tail-Skalierung, additives
-Spätgroßschadenmodell, Rückversicherung inklusive historischer XL-Kumulierung, Erhalt von
-Nullzeilen in der Aggregation sowie die End-to-End-Ausgabe, Reproduzierbarkeit und die
-Mittelung über `n` Pfade ab.
+Spätgroßschadenmodell, Rückversicherung inklusive historischer XL-Kumulierung und ihrer
+End-to-End-Verdrahtung in `run_simulation()`, Erhalt von Nullzeilen in der Aggregation sowie die
+End-to-End-Ausgabe, Reproduzierbarkeit und die Mittelung über `n` Pfade ab.
 
 ### Can-fail-Nachweis (bewusste Fehlumsetzung in einer Scratch-Kopie)
 
@@ -143,9 +143,10 @@ Nachweis verwendet; der PR-Worktree enthält die korrekte Fassung.
 
 Zusätzlich wurde in einer frischen Scratch-Kopie (`...-mut-r1-zero`) der Filter
 `out <- out[abs(out$Betrag) > 0, ]` in `R/08_cashflows.R` wieder eingebaut. `Rscript
-tests/testthat.R` endete mit Exit-Code 1; `test-08-endtoend.R:42-43` schlug fehl
-(`aggregate_cashflow_view behaelt Zeilen mit Betrag 0.00`: `nrow(v) not equal to 1L`). Damit ist
-auch die Nullzeilen-Regression der Fixrunde 1 abgesichert.
+tests/testthat.R` endete mit Exit-Code 1; `test-08-endtoend.R:51-60` (Assertions
+`:58-59`) schlug fehl (`aggregate_cashflow_view behaelt Zeilen mit Betrag 0.00`:
+`nrow(v) not equal to 1L`). Damit ist auch die Nullzeilen-Regression der Fixrunde 1
+abgesichert.
 
 ### Can-fail-Nachweis Fixrunde 2 (Issue #6)
 
@@ -162,6 +163,11 @@ geprüft:
    ignoriert). `Rscript tests/testthat.R` endete mit Exit-Code 1; `test-07-rueckversicherung.R:96-97`
    schlugen fehl: `out$Betrag_zediert not equal to 6` (`[1] 2 - 6 == -4`) und
    `out$Betrag_netto not equal to 4` (`[1] 8 - 4 == 4`).
+3. Review-Nachtrag Verdrahtung: In `R/08_cashflows.R` wurde `history = history` aus dem
+   `apply_reinsurance()`-Aufruf in `run_simulation()` entfernt. `Rscript tests/testthat.R`
+   endete mit Exit-Code 1; `test-08-endtoend.R:108-109` schlugen fehl:
+   `res$zediert$Betrag not equal to 6` (`[1] 2 - 6 == -4`) und `res$netto$Betrag not equal to 4`
+   (`[1] 8 - 4 == 4`).
 
 ## Datenschutz / Secrets
 
